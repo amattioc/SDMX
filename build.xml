@@ -1,198 +1,207 @@
-<project name="amattioc/SDMX" basedir="." default="dist">
-        <description>
-                Cumulative build file for amattioc/SDMX repository
-        </description>
+<project name="Connettori" basedir="." default="dist">
+	<description>
+		Cumulative build file for amattioc/SDMX repository
+	</description>
 
-        <!-- recover version from maven -->
-        <exec executable="mvn" outputproperty="version" failonerror="true">
-            <arg line="-q help:evaluate -Dexpression=project.version -DforceStdout" />
-        </exec>
+	<!-- recover version from maven -->
+	<exec executable="mvn" outputproperty="version" failonerror="true">
+	    <arg line="-q help:evaluate -Dexpression=project.version -DforceStdout" />
+	</exec>
 
-        <!-- Example usage of the captured property -->
-        <echo message="The project version is: ${version}"/>
+	<!-- Example usage of the captured property -->
+	<echo message="The project version is: ${version}"/>
+	
+	<!-- set common locations -->
+	<property name="buildnum-file" location="target/BUILD" />
+	<property name="dist" location="target/dist" />
 
-        <!-- set common locations -->
-        <property name="buildnum-file" location="target/BUILD" />
-        <property name="dist" location="target/dist" />
+	<!-- set jar expected location -->
+	<property name="SDMX.jar" location="JAVA/target/SDMX-${version}.jar" />
+	<condition property="jar.exists">
+		<available file="${SDMX.jar}" />
+	</condition>
+	<fail unless="jar.exists">The required artifact does not exist: ${SDMX.jar}</fail>
+	
+	<!-- init directory structures -->
+	<target name="init" unless="init.done">
+		<!-- Prepare the new tagged build file -->
+		<exec executable="bash" outputproperty="commit_hash">
+			<arg line="-c 'git rev-parse --short HEAD'" />
+		</exec>
+		<propertyfile file="${buildnum-file}">
+			<entry key="commit_hash" value="${commit_hash}" />
+		</propertyfile>
 
-        <!-- set jar expected location -->
-        <property name="SDMX.jar" location="JAVA/target/SDMX-${version}.jar" />
-        <condition property="jar.exists">
-                <available file="${SDMX.jar}" />
-        </condition>
-        <fail unless="jar.exists">The required artifact does not exist: ${SDMX.jar}</fail>
+		<!-- Create the timestamp of this build -->
+		<tstamp />
+		<property name="build-version" value="${DSTAMP}-${TSTAMP}" />
+		<property name="r.style.version" value="${version}" />
 
-        <!-- init directory structures -->
-        <target name="init" unless="init.done">
-                <!-- Prepare the new tagged build file -->
-                <exec executable="bash" outputproperty="commit_hash">
-                        <arg line="-c 'git rev-parse --short HEAD'" />
-                </exec>
-                <propertyfile file="${buildnum-file}">
-                        <entry key="commit_hash" value="${commit_hash}" />
-                </propertyfile>
+		<echo message="Connectors version is ${version}" />
+		<echo message="R packages version is ${r.style.version}" />
+		<property name="init.done" value="1" />
+	</target>
 
-                <!-- Create the timestamp of this build -->
-                <tstamp />
-                <property name="build-version" value="${DSTAMP}-${TSTAMP}" />
-                <property name="r.style.version" value="${version}" />
+	<!-- target for R SDMX package -->
+	<target name="SDMX-r" depends="init">
+		<local name="builddir.absolute" />
+		<local name="artifact.absolute" />
+		<local name="artifact.exists" />
+		<property name="builddir.absolute" location="target/SDMX-R" />
+		<property name="artifact.absolute" location="${builddir.absolute}/RJSDMX_${version}.tar.gz" />
 
-                <echo message="Connectors version is ${version}" />
-                <echo message="R packages version is ${r.style.version}" />
-                <property name="init.done" value="1" />
-        </target>
+		<!-- create the package directory -->
+		<delete dir="${builddir.absolute}" />
+		<mkdir dir="${builddir.absolute}" />
 
-        <!-- target for R SDMX package -->
-        <target name="SDMX-r" depends="init">
-                <local name="builddir.absolute" />
-                <local name="artifact.absolute" />
-                <local name="artifact.exists" />
-                <property name="builddir.absolute" location="target/SDMX-R" />
-                <property name="artifact.absolute" location="${builddir.absolute}/RJSDMX_${version}.tar.gz" />
+		<!-- copy R package source files -->
+		<copy todir="${builddir.absolute}" overwrite="true">
+			<fileset dir="RJSDMX">
+				<exclude name="NAMESPACE" />
+				<exclude name="man/**" />
+			</fileset>
+		</copy>
+		<chmod perm="a+x" file="${builddir.absolute}/cleanup" />
 
-                <!-- create the package directory -->
-                <delete dir="${builddir.absolute}" />
-                <mkdir dir="${builddir.absolute}" />
+		<replace file="${builddir.absolute}/DESCRIPTION" token="$${r.style.version}" value="${version}" />
 
-                <!-- copy R package source files -->
-                <copy todir="${builddir.absolute}" overwrite="true">
-                        <fileset dir="RJSDMX">
-                                <exclude name="NAMESPACE" />
-                                <exclude name="man/**" />
-                        </fileset>
-                </copy>
-                <chmod perm="a+x" file="${builddir.absolute}/cleanup" />
+		<!-- bundle SDMX.jar -->
+		<copy file="${SDMX.jar}" todir="${builddir.absolute}/inst/java" />
+		
+		<!-- build the gzipped package -->
+		<exec executable="Rscript" dir="${builddir.absolute}" failonerror="true" >
+			<arg line="-e 'devtools::document()'" />
+		</exec>
+		<exec executable="R" dir="${builddir.absolute}" failonerror="true">
+			<arg line="CMD build ." />
+		</exec>
 
-                <replace file="${builddir.absolute}/DESCRIPTION" token="$${r.style.version}" value="${version}" />
+		<!-- check that the artifact was generated -->
+		<condition property="artifact.exists">
+			<available file="${artifact.absolute}" />
+		</condition>
+		<fail unless="artifact.exists">The required artifact does not exist: ${artifact.absolute}</fail>
 
-                <!-- bundle SDMX.jar -->
-                <copy file="${SDMX.jar}" todir="${builddir.absolute}/inst/java" />
+		<!-- move the package to the distribution -->
+		<move todir="${dist}" file="${artifact.absolute}" />
+	</target>
 
-                <!-- build the gzipped package -->
-                <exec executable="Rscript" dir="${builddir.absolute}" failonerror="true" >
-                        <arg line="-e 'devtools::document()'" />
-                </exec>
-                <exec executable="R" dir="${builddir.absolute}" failonerror="true">
-                        <arg line="CMD build ." />
-                </exec>
+	<!-- prepare MATLAB toolbox directory -->
+	<target name="SDMX-matlab-prepare" depends="init">
+		<property name="matlab.builddir.absolute" location="target/SDMX-MATLAB" />
+		<property name="matlab.artifact.absolute" location="${matlab.builddir.absolute}/MatSDMX.mltbx" />
 
-                <!-- check that the artifact was generated -->
-                <condition property="artifact.exists">
-                        <available file="${artifact.absolute}" />
-                </condition>
-                <fail unless="artifact.exists">The required artifact does not exist: ${artifact.absolute}</fail>
+		<!-- create the package directory -->
+		<delete dir="${matlab.builddir.absolute}" />
+		<mkdir dir="${matlab.builddir.absolute}" />
 
-                <!-- move the package to the distribution -->
-                <move todir="${dist}" file="${artifact.absolute}" />
-        </target>
+		<!-- copy MATLAB package source files -->
+		<copy todir="${matlab.builddir.absolute}" overwrite="true" includeemptydirs="false">
+			<fileset dir="MATLAB/" />
+		</copy>
 
-        <!-- target for MATLAB toolbox -->
-        <target name="SDMX-matlab" depends="init">
-                <local name="builddir.absolute" />
-                <local name="artifact.absolute" />
-                <local name="artifact.exists" />
-                <property name="builddir.absolute" location="target/SDMX-MATLAB" />
-                <property name="artifact.absolute" location="${builddir.absolute}/MatSDMX.mltbx" />
+		<!-- Patch the toolbox version -->
+		<replaceregexp file="${matlab.builddir.absolute}/files/Contents.m">
+			<regexp pattern="^% Version .*$" />
+			<substitution expression="% Version ${version}" />
+		</replaceregexp>
 
-                <!-- create the package directory -->
-                <delete dir="${builddir.absolute}" />
-                <mkdir dir="${builddir.absolute}" />
+		<!-- bundle SDMX.jar -->
+		<copy file="${SDMX.jar}" todir="${matlab.builddir.absolute}/files/lib" />
 
-                <!-- copy MATLAB package source files -->
-                <copy todir="${builddir.absolute}" overwrite="true" includeemptydirs="false">
-                        <fileset dir="MATLAB/" />
-                </copy>
+		<condition property="matlab.skip.enabled">
+			<istrue value="${skip.matlab}" />
+		</condition>
+	</target>
 
-                <!-- Patch the toolbox version -->
-                <replaceregexp file="${builddir.absolute}/files/Contents.m">
-                        <regexp pattern="^% Version .*$" />
-                        <substitution expression="% Version ${version}" />
-                </replaceregexp>
+	<!-- package MATLAB toolbox (skipped when -Dskip.matlab=true, e.g. when built via matlab-actions/run-command) -->
+	<target name="SDMX-matlab-package" depends="SDMX-matlab-prepare" unless="matlab.skip.enabled">
+		<local name="artifact.exists" />
 
-                <!-- bundle SDMX.jar -->
-                <copy file="${SDMX.jar}" todir="${builddir.absolute}/files/lib" />
+		<!-- build the MATLAB toolbox -->
+		<exec executable="matlab" dir="${matlab.builddir.absolute}" failonerror="true">
+			<arg line="-batch 'build(&quot;${version}&quot;)'" />
+		</exec>
 
-                <!-- build the MATLAB toolbox -->
-                <exec executable="matlab" dir="${builddir.absolute}">
-                        <arg line="-batch 'build(&quot;${version}&quot;)'" />
-                </exec>
+		<!-- check that the artifact was generated -->
+		<condition property="artifact.exists">
+			<available file="${matlab.artifact.absolute}" />
+		</condition>
+		<fail unless="artifact.exists">The required artifact does not exist: ${matlab.artifact.absolute}</fail>
 
-                <!-- check that the artifact was generated -->
-                <condition property="artifact.exists">
-                        <available file="${artifact.absolute}" />
-                </condition>
-                <fail unless="artifact.exists">The required artifact does not exist: ${artifact.absolute}</fail>
+		<!-- move the package to the distribution -->
+		<move todir="${dist}" file="${matlab.artifact.absolute}" />
+	</target>
 
-                <!-- move the package to the distribution -->
-                <move todir="${dist}" file="${artifact.absolute}" />
-        </target>
+	<!-- target for MATLAB toolbox -->
+	<target name="SDMX-matlab" depends="SDMX-matlab-prepare,SDMX-matlab-package" />
 
-        <target name="SDMX-stata">
-                <local name="builddir.absolute" />
-                <local name="artifact.absolute" />
-                <local name="artifact.exists" />
-                <property name="builddir.absolute" location="target/SDMX-STATA" />
-                <property name="artifact.absolute" location="${builddir.absolute}/STATA-SDMX.tar.gz" />
+	<target name="SDMX-stata">
+		<local name="builddir.absolute" />
+		<local name="artifact.absolute" />
+		<local name="artifact.exists" />
+		<property name="builddir.absolute" location="target/SDMX-STATA" />
+		<property name="artifact.absolute" location="${builddir.absolute}/STATA-SDMX.tar.gz" />
+		
+		<!-- create the package directory -->
+		<delete dir="${builddir.absolute}" />
+		<mkdir dir="${builddir.absolute}" />
 
-                <!-- create the package directory -->
-                <delete dir="${builddir.absolute}" />
-                <mkdir dir="${builddir.absolute}" />
+		<!-- copy STATA package source files -->
+		<copy todir="${builddir.absolute}" verbose="true">
+			<fileset dir="STATA" />
+		</copy>
 
-                <!-- copy STATA package source files -->
-                <copy todir="${builddir.absolute}" verbose="true">
-                        <fileset dir="STATA" />
-                </copy>
+		<!-- bundle SDMX.jar -->
+		<copy file="${SDMX.jar}" todir="${builddir.absolute}" />
 
-                <!-- bundle SDMX.jar -->
-                <copy file="${SDMX.jar}" todir="${builddir.absolute}" />
+		<!-- build the STATA package -->
+		<tar destfile="${artifact.absolute}" basedir="${builddir.absolute}" compression="gzip" longfile="gnu" />
 
-                <!-- build the STATA package -->
-                <tar destfile="${artifact.absolute}" basedir="${builddir.absolute}" compression="gzip" longfile="gnu" />
+		<!-- check that the artifact was generated -->
+		<condition property="artifact.exists">
+			<available file="${artifact.absolute}" />
+		</condition>
+		<fail unless="artifact.exists">The required artifact does not exist: ${artifact.absolute}</fail>
 
-                <!-- check that the artifact was generated -->
-                <condition property="artifact.exists">
-                        <available file="${artifact.absolute}" />
-                </condition>
-                <fail unless="artifact.exists">The required artifact does not exist: ${artifact.absolute}</fail>
+		<!-- move the package to the distribution -->
+		<move todir="${dist}" file="${artifact.absolute}" />
+	</target>
 
-                <!-- move the package to the distribution -->
-                <move todir="${dist}" file="${artifact.absolute}" />
-        </target>
+	<!-- target for Excel SDMX package -->
+	<target name="SDMX-excel" depends="init">
+		<local name="builddir.absolute" />
+		<local name="artifact.absolute" />
+		<local name="artifact.exists" />
+		<property name="builddir.absolute" location="target/SDMX-EXCEL" />
+		<property name="artifact.absolute" location="${builddir.absolute}/EXCEL-SDMX.tar.gz" />
 
-        <!-- target for Excel SDMX package -->
-        <target name="SDMX-excel" depends="init">
-                <local name="builddir.absolute" />
-                <local name="artifact.absolute" />
-                <local name="artifact.exists" />
-                <property name="builddir.absolute" location="target/SDMX-EXCEL" />
-                <property name="artifact.absolute" location="${builddir.absolute}/EXCEL-SDMX.tar.gz" />
+		<!-- create the package directory -->
+		<delete dir="${builddir.absolute}" />
+		<mkdir dir="${builddir.absolute}" />
 
-                <!-- create the package directory -->
-                <delete dir="${builddir.absolute}" />
-                <mkdir dir="${builddir.absolute}" />
+		<!-- copy Excel package source files -->
+		<copy todir="${builddir.absolute}" overwrite="true">
+			<fileset dir="EXCEL" />
+		</copy>
 
-                <!-- copy Excel package source files -->
-                <copy todir="${builddir.absolute}" overwrite="true">
-                        <fileset dir="EXCEL" />
-                </copy>
+		<!-- bundle SDMX.jar -->
+		<copy file="${SDMX.jar}" todir="${builddir.absolute}" />
+		
+		<!-- build the Excel package -->
+		<tar destfile="${artifact.absolute}" basedir="${builddir.absolute}" compression="gzip" longfile="gnu" />
 
-                <!-- bundle SDMX.jar -->
-                <copy file="${SDMX.jar}" todir="${builddir.absolute}" />
+		<!-- check that the artifact was generated -->
+		<condition property="artifact.exists">
+			<available file="${artifact.absolute}" />
+		</condition>
+		<fail unless="artifact.exists">The required artifact does not exist: ${artifact.absolute}</fail>
 
-                <!-- build the Excel package -->
-                <tar destfile="${artifact.absolute}" basedir="${builddir.absolute}" compression="gzip" longfile="gnu" />
-
-                <!-- check that the artifact was generated -->
-                <condition property="artifact.exists">
-                        <available file="${artifact.absolute}" />
-                </condition>
-                <fail unless="artifact.exists">The required artifact does not exist: ${artifact.absolute}</fail>
-
-                <!-- move the package to the distribution -->
-                <move todir="${dist}" file="${artifact.absolute}" />
-        </target>
-
-        <target name="dist" depends="SDMX-r,SDMX-matlab,SDMX-stata" description="Build all and create directory structures and packages for distribution">
-                <copy file="${SDMX.jar}" todir="${dist}" />
-        </target>
+		<!-- move the package to the distribution -->
+		<move todir="${dist}" file="${artifact.absolute}" />
+	</target>
+	
+	<target name="dist" depends="SDMX-r,SDMX-matlab,SDMX-stata" description="Build all and create directory structures and packages for distribution">
+		<copy file="${SDMX.jar}" todir="${dist}" />
+	</target>
 </project>

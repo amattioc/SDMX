@@ -83,7 +83,17 @@ jobs:
           echo "Extracted project version: ${VERSION} (tag: v${VERSION})"
 
       - name: Build and package with Maven
-        run: mvn -B clean package -Dtest=SdmxInterfaceTest,ProxyTest,RestQueryBuilderTest -DfailIfNoTests=false
+        run: mvn -B clean package -Dskip.matlab=true -Dtest=SdmxInterfaceTest,ProxyTest,RestQueryBuilderTest -DfailIfNoTests=false
+
+      - name: Build MATLAB toolbox
+        uses: matlab-actions/run-command@v3
+        with:
+          command: >
+            cd("target/SDMX-MATLAB");
+            build("${{ steps.version.outputs.sdmx_version }}");
+
+      - name: Stage MATLAB toolbox artifact
+        run: mv target/SDMX-MATLAB/MatSDMX.mltbx target/dist/
 
       - name: Verify distribution artifacts
         run: |
