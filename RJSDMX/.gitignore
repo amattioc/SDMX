@@ -1,0 +1,9 @@
+**/*.jar
+.Rproj.user
+*.Rcheck
+*.tar.gz
+target
+*.orig
+src/.Rhistory
+.flattened-pom.xml
+src/main/resources/inst/java

@@ -42,6 +42,8 @@ function tt = getTimeSeriesTable2(provider, dataflow, key, filter, startTime, en
 	% permissions and limitations under the Licence.
 	%
     
+    sdmx.initSDMX
+    
     %deal with arguments
     
     if nargin <2

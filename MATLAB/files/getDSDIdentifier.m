@@ -29,6 +29,8 @@ function dsd = getDSDIdentifier(provider, dataflow)
 	% See the Licence for the specific language governing
 	% permissions and limitations under the Licence.
 	% 
+	
+	sdmx.initSDMX
     
     if nargin <2
     error(sprintf([ '\nUsage: getDSDIdentifier(provider, dataflow)\n\n' ...

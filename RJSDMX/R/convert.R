@@ -19,15 +19,20 @@
 # permissions and limitations under the Licence.
 #
 
-# Basic class for converting from Java objects to R
+# Internal utilities fto convert between Java objects and R and between different R formats
+#
+# Author: Attilio Mattiocco
+###############################################################################
+
+# 
 
 # convert a zoo to a df
 sdmxzoo2df <- function (tts, setId, setMeta) {
 	ddf = NULL
-	if(!missing(tts) && length(tts) != 0 && is.zoo(tts)){
+	if(!missing(tts) && length(tts) != 0 && zoo::is.zoo(tts)){
 		n = length(tts)
 		time=as.character(index(tts))
-		data=coredata(tts)
+		data=zoo::coredata(tts)
 		header=c('TIME_PERIOD', 'OBS_VALUE')
 		ddf=data.frame(time, data, stringsAsFactors = F)			
 		if(setMeta){
@@ -138,7 +143,7 @@ convertSingleTS<-function(jpts, plain = F){
 	if (isNumeric){
 		observations = J("it.bancaditalia.oss.sdmx.util.Utils")$toDoubleArray(jpts)
 	} else {
-		observations = sapply(jpts$getObservations(), .jcall,"Ljava/lang/String;","toString", evalString = T)
+		observations = sapply(jpts$getObservations(), .jcall, "Ljava/lang/String;", "toString", evalString = T)
 	}
 	
 	numOfObs = length(observations);
@@ -153,8 +158,8 @@ convertSingleTS<-function(jpts, plain = F){
 		# set timeseries attributes, dimensions and obs-level attributes, including ID
 		# NOTE: Possibile attributes overwrite
 		attrs <- append(attrs, sapply(jpts$getObsLevelAttributesNames(), function(x) setNames(list(sapply(jpts$getObsLevelAttributes(x), .jstrVal)), .jstrVal(x))))
-		attrs <- append(attrs, sapply(jpts$getDimensionsMap()$entrySet(), function(entry) setNames(entry$getValue(), entry$getKey())))
-		attrs <- append(attrs, sapply(jpts$getAttributesMap()$entrySet(), function(entry) setNames(entry$getValue(), entry$getKey())))
+		attrs <- append(attrs, sapply(jpts$getDimensionsMap()$entrySet(), function(entry) setNames(.jstrVal(.jcall(entry, "Ljava/lang/Object;", "getValue")), .jstrVal(.jcall(entry, "Ljava/lang/Object;", "getKey")))))
+		attrs <- append(attrs, sapply(jpts$getAttributesMap()$entrySet(), function(entry) setNames(.jstrVal(.jcall(entry, "Ljava/lang/Object;", "getValue")), .jstrVal(.jcall(entry, "Ljava/lang/Object;", "getKey")))))
 		attrs[["ID"]] <- jpts$getName()
 		attrs[['IS_NUMERIC']] = isNumeric
 		
@@ -183,39 +188,39 @@ makeSDMXTS<- function (freq,times,values, plain = F) {
 		if(plain){
 			# format will always be: yyyy-mm-ddThh:mm:ss
 			if (is.null(freq)) {
-				tmp_ts <- zoo(values, order.by = as.Date(times))
+				tmp_ts <- zoo::zoo(values, order.by = as.Date(times))
 			}
 			else {
 				if(freq == 'M'){
-					tmp_ts<- zoo(values, order.by = as.yearmon(as.Date(times)),frequency=12)
+					tmp_ts<- zoo::zoo(values, order.by = zoo::as.yearmon(as.Date(times)),frequency=12)
 				} else if(freq == 'Q'){
-					tmp_ts<- zoo(values, order.by = as.yearqtr(as.Date(times)),frequency=4)
+					tmp_ts<- zoo::zoo(values, order.by = zoo::as.yearqtr(as.Date(times)),frequency=4)
 				} else {
-					tmp_ts<- zoo(values, order.by = as.Date(times))
+					tmp_ts<- zoo::zoo(values, order.by = as.Date(times))
 				}
 			}
 		}
 		else{
 			if (is.null(freq)) {
-				tmp_ts <- zoo(values, order.by=times)
+				tmp_ts <- zoo::zoo(values, order.by=times)
 			}
 			else {
 				if(freq == 'A'){
 					# we expect a string year ('1984')
-					tmp_ts<- zoo(values, order.by = as.integer(substr(times, 1,4)),frequency=1)
+					tmp_ts<- zoo::zoo(values, order.by = as.integer(substr(times, 1,4)),frequency=1)
 				} else if(freq == 'M'){
 					# we expect '1984-02'
 					times = sub(pattern='[-]?M', replacement='-', times) # OECD only '1984-M2'
-					tmp_ts<- zoo(values, order.by = as.yearmon(times),frequency=12)
+					tmp_ts<- zoo::zoo(values, order.by = zoo::as.yearmon(times),frequency=12)
 				} else if(freq == 'Q'){
 					# we expect '1984-Q2'
-					tmp_ts<- zoo(values, order.by = as.yearqtr(sub(pattern='-', replacement=' ', times)),frequency=4)
+					tmp_ts<- zoo::zoo(values, order.by = zoo::as.yearqtr(sub(pattern='-', replacement=' ', times)),frequency=4)
 				} else if(freq == 'D' || freq == 'B'){
 					# we expect '1984-03-27'
-					tmp_ts<- zoo(values, order.by = as.Date(times))
+					tmp_ts<- zoo::zoo(values, order.by = as.Date(times))
 				} else {
 					# nothing we can forecast
-					tmp_ts <- zoo(values, order.by=times)
+					tmp_ts <- zoo::zoo(values, order.by=times)
 				}
 			}
 		}
@@ -223,7 +228,7 @@ makeSDMXTS<- function (freq,times,values, plain = F) {
 	else
 	{
 		# if the time series is empty
-		tmp_ts <- zoo()
+		tmp_ts <- zoo::zoo()
 	}
 
 	return(tmp_ts)

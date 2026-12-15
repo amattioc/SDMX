@@ -28,7 +28,9 @@ function dimensions = getDimensions(provider, dataflow)
 	% express or implied.
 	% See the Licence for the specific language governing
 	% permissions and limitations under the Licence.
-	% 
+	%
+	
+	sdmx.initSDMX
      
     if nargin <2
 		error(sprintf([ '\nUsage: getDimensions(provider, dataflow)\n\n' ...

@@ -37,6 +37,8 @@ function addProvider(name, endpoint, needsCredentials, needsURLEncoding, support
 	% permissions and limitations under the Licence.
 	%
     
+    sdmx.initSDMX
+    
     %deal with arguments
       
     if nargin <2

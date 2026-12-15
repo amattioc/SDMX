@@ -40,6 +40,8 @@ function tt = getTimeSeriesRevisions(provider, id, startTime, endTime, updatedAf
 	% permissions and limitations under the Licence.
 	%
     
+    sdmx.initSDMX
+    
     %deal with arguments
 
     if nargin <2

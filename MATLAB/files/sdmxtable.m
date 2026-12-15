@@ -1,6 +1,5 @@
 function tstable = sdmxtable(tslist, meta)  
-	% Convert a list of time series into a MATLAB table. This function is
-	% available only for MATLAB 2013B and later.
+	% Convert a list of time series into a MATLAB table.
     %
     % Usage: sdmxtable(tslist, meta)
 	%
@@ -32,11 +31,6 @@ function tstable = sdmxtable(tslist, meta)
 	% See the Licence for the specific language governing
 	% permissions and limitations under the Licence.
 	%
-    
-    %deal with version
-    if verLessThan('matlab', '8.2.0')
-        error('This function is not supported in MATLAB versions lower than 2013B.');
-    end 
     
     %deal with arguments
     if nargin <1

@@ -30,31 +30,32 @@ function codes = getCodes(provider, flow, dimension)
 % See the Licence for the specific language governing
 % permissions and limitations under the Licence.
 %
+	sdmx.initSDMX
 
-if nargin < 3
-    error(sprintf(['\nUsage: getCodes(provider, flow, dimension)\n\n' ...
-        'Arguments\n\n' ...
-        'provider: the name of the SDMX data provider\n' ...
-        'flow: the name of the flow \n' ...
-        'dimension: the name of the dimension \n' ...
-        ]));
-end
-
-%get codes
-try
-    result = it.bancaditalia.oss.sdmx.client.SdmxClientHandler.getCodes(provider, flow, dimension);
-catch mexp
-    error(['SDMX getCodes() error:\n' mexp.message]);
-end
-
-%verify returned class type
-if (~ isa(result,'java.util.Map'))
-    error('SDMX getCodes() returned class error.')
-end
-
-%create Map
-ids         = cell(result.keySet.toArray);
-description = cell(result.values.toArray);
-codes       = containers.Map(ids, description);
+	if nargin < 3
+	    error(sprintf(['\nUsage: getCodes(provider, flow, dimension)\n\n' ...
+	        'Arguments\n\n' ...
+	        'provider: the name of the SDMX data provider\n' ...
+	        'flow: the name of the flow \n' ...
+	        'dimension: the name of the dimension \n' ...
+	        ]));
+	end
+	
+	%get codes
+	try
+	    result = it.bancaditalia.oss.sdmx.client.SdmxClientHandler.getCodes(provider, flow, dimension);
+	catch mexp
+	    error(['SDMX getCodes() error:\n' mexp.message]);
+	end
+	
+	%verify returned class type
+	if (~ isa(result,'java.util.Map'))
+	    error('SDMX getCodes() returned class error.')
+	end
+	
+	%create Map
+	ids         = cell(result.keySet.toArray);
+	description = cell(result.values.toArray);
+	codes       = containers.Map(ids, description);
 
 end

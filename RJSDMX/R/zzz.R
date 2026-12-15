@@ -18,22 +18,6 @@
 # See the Licence for the specific language governing
 # permissions and limitations under the Licence.
 #
-
-import("rJava")
-import("zoo")
-export("getDSDIdentifier")
-export("getDimensions")
-export("getTimeSeries")
-export("getTimeSeries2")
-export("getTimeSeriesTable")
-export("getTimeSeriesTable2")
-export("getTimeSeriesRevisions")
-export("getFlows")
-export("getProviders")
-export("getCodes")
-export("addProvider")
-export("sdmxHelp")
-export("sdmxdf")
-export(setProviderCredentials)
-importFrom("stats", "setNames")
-
+.onLoad <- function(libname, pkgname) {
+	.jpackage(pkgname, lib.loc = libname)
+}

@@ -24,6 +24,8 @@ function sdmxHelp()
 	% See the Licence for the specific language governing
 	% permissions and limitations under the Licence.
 	%
+    
+    sdmx.initSDMX
         
     try
         it.bancaditalia.oss.sdmx.helper.SDMXHelper.start();

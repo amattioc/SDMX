@@ -14,7 +14,9 @@ function setProviderCredentials(provider, user, pw)
 	% Copyright 2025,2025 Bank Of Italy
 	%
     
-     if nargin <3
+    sdmx.initSDMX
+    
+    if nargin <3
         error('\nUsage: setProviderCredentials(provider, user, pw)\n');    
     end
 
