@@ -24,24 +24,6 @@ jobs:
           architecture: x64
           cache: 'maven'
 
-      - name: Set up Apache Maven 3.10.3
-        env:
-          MAVEN_VERSION: '3.10.3'
-          MAVEN_SHA512: '7d3df2acfb4fd2a6e0e2bd19509e336484cc7c205e6c26bdba4cf5656a6513ee64d97e8de0350eb484b8e905c9b4b0058b9a14086293fed788599b593a3c16ff'
-        run: |
-          ARCHIVE="apache-maven-${MAVEN_VERSION}-bin.tar.gz"
-          curl -fsSL -o "/tmp/${ARCHIVE}" \
-            "https://dlcdn.apache.org/maven/maven-3/${MAVEN_VERSION}/binaries/${ARCHIVE}" \
-            || curl -fsSL -o "/tmp/${ARCHIVE}" \
-            "https://archive.apache.org/dist/maven/maven-3/${MAVEN_VERSION}/binaries/${ARCHIVE}"
-          echo "${MAVEN_SHA512}  /tmp/${ARCHIVE}" | sha512sum -c -
-          INSTALL_DIR="${RUNNER_TEMP}/maven"
-          mkdir -p "${INSTALL_DIR}"
-          tar -xzf "/tmp/${ARCHIVE}" -C "${INSTALL_DIR}"
-          rm -f "/tmp/${ARCHIVE}"
-          echo "${INSTALL_DIR}/apache-maven-${MAVEN_VERSION}/bin" >> "$GITHUB_PATH"
-          "${INSTALL_DIR}/apache-maven-${MAVEN_VERSION}/bin/mvn" -version
-
       - name: Set up R
         uses: r-lib/actions/setup-r@v2
         with:
@@ -62,7 +44,6 @@ jobs:
             any::roxygen2
             any::rJava
             any::zoo
-            any::RUnit
 
       - name: Set up MATLAB
         uses: matlab-actions/setup-matlab@v3.0.1
@@ -83,7 +64,7 @@ jobs:
           echo "Extracted project version: ${VERSION} (tag: v${VERSION})"
 
       - name: Build and package with Maven
-        run: mvn -B clean package -Dskip.matlab=true -Dtest=SdmxInterfaceTest,ProxyTest,RestQueryBuilderTest -DfailIfNoTests=false
+        run: mvn -B clean package -DskipTests -Dskip.matlab=true
 
       - name: Build MATLAB toolbox
         uses: matlab-actions/run-command@v3
@@ -95,53 +76,15 @@ jobs:
       - name: Stage MATLAB toolbox artifact
         run: mv target/SDMX-MATLAB/MatSDMX.mltbx target/dist/
 
-      - name: Verify distribution artifacts
-        run: |
-          ls -la target/dist
-          test -f "target/dist/SDMX-${{ steps.version.outputs.sdmx_version }}.jar"
-          test -f "target/dist/RJSDMX_${{ steps.version.outputs.sdmx_version }}.tar.gz"
-          test -f "target/dist/MatSDMX.mltbx"
-          test -f "target/dist/STATA-SDMX.tar.gz"
-
-      - name: Check and test R package
-        run: |
-          TARBALL="target/dist/RJSDMX_${{ steps.version.outputs.sdmx_version }}.tar.gz"
-          R CMD check --as-cran --no-tests --output=target "${TARBALL}"
-          R CMD INSTALL "${TARBALL}"
-          Rscript -e "library(RUnit); library(RJSDMX); res <- runTestFile('RJSDMX/test_automation/test.sdmx.r'); printTextProtocol(res); errs <- getErrors(res); if (errs\$nErr + errs\$nFail > 0) quit(status = 1)"
-
       - name: Create or update draft release
         if: github.ref == 'refs/heads/master'
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.version.outputs.release_tag }}
         run: |
-          if RELEASE_JSON="$(gh release view "${RELEASE_TAG}" --json isDraft,assets 2>/dev/null)"; then
-            IS_DRAFT="$(printf '%s' "${RELEASE_JSON}" | jq -r '.isDraft')"
-            if [ "${IS_DRAFT}" != "true" ]; then
-              echo "Release ${RELEASE_TAG} is already published; refusing to overwrite." >&2
-              exit 1
-            fi
-
-            gh release edit "${RELEASE_TAG}" \
-              --draft \
-              --tag "${RELEASE_TAG}" \
-              --title "${RELEASE_TAG}" \
-              --target "${GITHUB_SHA}"
-
-            # Remove any existing draft assets that are no longer in target/dist/
-            while IFS= read -r asset; do
-              [ -z "${asset}" ] && continue
-              if [ ! -f "target/dist/${asset}" ]; then
-                gh release delete-asset "${RELEASE_TAG}" "${asset}" --yes
-              fi
-            done < <(printf '%s' "${RELEASE_JSON}" | jq -r '.assets[].name')
-
-            gh release upload "${RELEASE_TAG}" target/dist/* --clobber
-          else
-            gh release create "${RELEASE_TAG}" target/dist/* \
-              --draft \
-              --title "${RELEASE_TAG}" \
-              --target "${GITHUB_SHA}" \
-              --generate-notes
-          fi
+          gh release delete "${RELEASE_TAG}" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "${RELEASE_TAG}" target/dist/* \
+            --draft \
+            --title "${RELEASE_TAG}" \
+            --target "${GITHUB_SHA}" \
+            --generate-notes

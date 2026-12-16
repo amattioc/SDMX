@@ -201,7 +201,7 @@
 		<move todir="${dist}" file="${artifact.absolute}" />
 	</target>
 	
-	<target name="dist" depends="SDMX-r,SDMX-matlab,SDMX-stata" description="Build all and create directory structures and packages for distribution">
+	<target name="dist" depends="SDMX-r,SDMX-matlab,SDMX-stata,SDMX-excel" description="Build all and create directory structures and packages for distribution">
 		<copy file="${SDMX.jar}" todir="${dist}" />
 	</target>
 </project>
