@@ -9,8 +9,7 @@ Setup and Configuration: [SDMX wiki](https://github.com/amattioc/SDMX/wiki)<br>
 ![Latest Release](https://img.shields.io/github/v/release/amattioc/SDMX)   ![Latest Release downloads](https://img.shields.io/github/downloads/amattioc/SDMX/latest/total)
 ![CRAN version latest](https://www.r-pkg.org/badges/version-ago/RJSDMX)    ![CRAN downloads month](https://cranlogs.r-pkg.org/badges/RJSDMX)    ![CRAN downloads](https://cranlogs.r-pkg.org/badges/grand-total/RJSDMX)
 
-<img width="1254" height="906" alt="image" src="https://github.com/user-attachments/assets/fc0593e8-0d47-40aa-929c-37933e9982e2" />
-
+![sdmx](https://github.com/amattioc/SDMX/wiki/images/sdmx.png)
 
 **List of available providers:**
 
