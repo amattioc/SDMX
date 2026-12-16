@@ -42,11 +42,11 @@ Setup and Configuration: [SDMX wiki](https://github.com/amattioc/SDMX/wiki)<br>
 
 **Available functions**
 
-The base `sdmxHelp` and `getTimeSeries` functions are available through all packages.
+The base `sdmxHelp`, `getTimeSeries` and `addProvider` functions are available through all packages.
 
-To open `sdmxHelp` in Excel, just double click the jar file in the Excel package.
+To open `sdmxHelp` in Excel, just [double click the jar file](https://github.com/amattioc/SDMX/wiki/SDMX-Connector-library-for-JAVA) in the Excel package.
 
-Also, new or custom providers can be added by using a providers.properties file.
+To add new or custom providers in Excel, use a dedicated [providers.properties](https://github.com/amattioc/SDMX/wiki/System-Configuration#additional-providers) file.
 
 ![Functions](https://github.com/amattioc/SDMX/wiki/images/sdmx-functions.svg) 
 
