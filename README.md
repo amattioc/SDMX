@@ -42,10 +42,13 @@ Setup and Configuration: [SDMX wiki](https://github.com/amattioc/SDMX/wiki)<br>
 
 **Available functions**
 
-![Functions](https://github.com/amattioc/SDMX/wiki/images/sdmx-functions.svg) 
+The base `sdmxHelp` and `getTimeSeries` functions are available through all packages.
 
-**Note 1:** In Windows the helper can be launched just double clicking the SDMX.jar <br>
-**Note 2:** New Providers can be added by means of the configuration file <br>
+To open `sdmxHelp` in Excel, just double click the jar file in the Excel package.
+
+Also, new or custom providers can be added by using a providers.properties file.
+
+![Functions](https://github.com/amattioc/SDMX/wiki/images/sdmx-functions.svg) 
 
 ====
 
