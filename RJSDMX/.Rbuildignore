@@ -1,0 +1,4 @@
+^test_automation$
+^.*\.Rproj$
+^\.Rproj\.user$
+^cran-comments.md

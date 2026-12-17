@@ -18,6 +18,9 @@
 # See the Licence for the specific language governing
 # permissions and limitations under the Licence.
 #
+#' @importFrom rJava .jcall .jcast .jnull .jpackage .jstrVal J
+#' @importFrom zoo index
+#' @importFrom stats setNames
 .onLoad <- function(libname, pkgname) {
-	.jpackage(pkgname, lib.loc = libname)
+	rJava::.jpackage(pkgname, lib.loc = libname)
 }

@@ -12,8 +12,10 @@ Description: Provides functions to retrieve data and metadata from providers
 			 More about the SDMX standard and the SDMX Web Services 
 			 can be found at: <https://sdmx.org>.
 Depends: R (>= 4.2.0), rJava (>= 0.8-8), zoo (>= 1.6-4)
+Encoding: UTF-8
 SystemRequirements: Java (>= 8)
 License: EUPL
 URL: https://github.com/amattioc/SDMX/
 BugReports: https://github.com/amattioc/SDMX/issues
 Copyright: Banca d'Italia
+Config/roxygen2/version: 8.1.0

@@ -40,9 +40,9 @@
 #' # SDMX V2
 #' ## get single time series:
 #' my_ts=getTimeSeries('ECB',id='EXR.A.USD.EUR.SP00.A')
-#' ## get monthly and annual frequency: 
+#' ## get monthly and annual frequency:
 #' my_ts=getTimeSeries('ECB',id='EXR.A+M.USD.EUR.SP00.A')
-#' ## get all available frequencies: 
+#' ## get all available frequencies:
 #' my_ts=getTimeSeries('ECB',id='EXR..USD.EUR.SP00.A')
 #' }
 getTimeSeries <- function(provider, id, start='', end='') {
@@ -54,7 +54,7 @@ getTimeSeries <- function(provider, id, start='', end='') {
 
 #' get time series (SDMX v3)
 #'
-#' Extract a list of time series . 
+#' Extract a list of time series .
 #' This function is used to extract a list of time series identified by the parameters provided in input.
 #' getTimeSeries(provider, dataflow, key, filter, start, end, attributes, measures)
 #'
@@ -71,20 +71,29 @@ getTimeSeries <- function(provider, id, start='', end='') {
 #' @examples
 #' \dontrun{
 #' # SDMX V3
-#' 
-#' ## get single time series: 
+#'
+#' ## get single time series:
 #' my_ts=getTimeSeries2('ECB', dataflow='EXR', key='A.USD.EUR.SP00.A')
-#' ## get all available frequencies: 
+#' ## get all available frequencies:
 #' my_ts=getTimeSeries2('ECB', dataflow='EXR', key='.USD.EUR.SP00.A')
-#' 
+#'
 #' #or
-#' 
+#'
 #' #' ## get single time series: EXR.A.USD.EUR.SP00.A
-#' my_ts=getTimeSeries2('ECB', dataflow='EXR', filter='c[FREQ]=A&c[CURRENCY]=USD&c[CURRENCY_DENOM]=EUR&c[EXR_TYPE]=SP00&c[EXR_SUFFIX]=A')
-#' ## get monthly and annual frequency: 
-#' my_ts=getTimeSeries2('ECB', dataflow='EXR', filter='c[FREQ]=A,M&c[CURRENCY]=USD&c[CURRENCY_DENOM]=EUR&c[EXR_TYPE]=SP00&c[EXR_SUFFIX]=A')
-#' ## get all available frequencies: 
-#' my_ts=getTimeSeries2('ECB', dataflow='EXR', filter='c[CURRENCY]=USD&c[CURRENCY_DENOM]=EUR&c[EXR_TYPE]=SP00&c[EXR_SUFFIX]=A')
+#' my_ts=getTimeSeries2('ECB', dataflow='EXR', filter=paste0(
+#'   'c[FREQ]=A&c[CURRENCY]=USD&c[CURRENCY_DENOM]',
+#'   '=EUR&c[EXR_TYPE]=SP00&c[EXR_SUFFIX]=A'
+#' ))
+#' ## get monthly and annual frequency:
+#' my_ts=getTimeSeries2('ECB', dataflow='EXR', filter=paste0(
+#'   'c[FREQ]=A,M&c[CURRENCY]=USD&c[CURRENCY_DENOM]',
+#'   '=EUR&c[EXR_TYPE]=SP00&c[EXR_SUFFIX]=A'
+#' ))
+#' ## get all available frequencies:
+#' my_ts=getTimeSeries2('ECB', dataflow='EXR', filter=paste0(
+#'   'c[CURRENCY]=USD&c[CURRENCY_DENOM]=EUR',
+#'   '&c[EXR_TYPE]=SP00&c[EXR_SUFFIX]=A'
+#' ))
 #' }
 getTimeSeries2 <- function(provider, dataflow, key='', filter='', start='', end='', attributes = 'all', measures = 'all') {
   res <- J("it.bancaditalia.oss.sdmx.client.SdmxClientHandler")$getTimeSeries2(provider, dataflow, key, filter, start, end, attributes, measures, .jnull(), FALSE)
