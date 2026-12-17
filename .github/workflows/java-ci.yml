@@ -88,7 +88,6 @@ jobs:
         run: mv target/SDMX-MATLAB/MatSDMX.mltbx target/dist/
 
       - name: Create or update draft release
-        if: github.ref == 'refs/heads/master'
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.version.outputs.release_tag }}
