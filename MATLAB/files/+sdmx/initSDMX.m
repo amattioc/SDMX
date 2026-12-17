@@ -29,62 +29,78 @@ function initSDMX()
 	djp = javaclasspath("-dynamic");
 	
 	% Get location of JAR file
-	sdmxRoot = fileparts(fileparts(fileparts(mfilename('fullpath'))));
-	
-	jarPath = fullfile(sdmxRoot, 'lib', 'SDMX.jar');
+	d = dir(fullfile(fileparts(fileparts(mfilename('fullpath'))), 'lib', 'SDMX-*.jar'));
+	jarPath = fullfile(d.folder, d.name);
 	
 	if ~isfile(jarPath)
 	    error('sdmx:setupEnv:missingJar', 'The JAR file is missing, please reinstall the toolbox');
 	end
-	
-	if ~any(contains(djp, jarPath))
-	    % JAR not in path, add it
-	    javaaddpath(jarPath);
-	
-	    % MATLAB Online instances using Java 8 can have an outdated Java CA store.
-	    % Its web client has a current CA store, so use it to bootstrap the Java
-	    % HTTPS client used by the bundled SDMX JAR. This retains normal certificate
-	    % and hostname validation and is needed only once per MATLAB session.
-	end
 	    
     isOnline = matlab.internal.environment.context.isMATLABOnline;
     if isOnline && startsWith(string(version("-java")), "Java 1.8")
-		caFile = fullfile(tempdir, "sdmx-cacert.pem");
-		caBundleUrl = "https://curl.se/ca/cacert.pem";
-		
-		try
-		    websave(caFile, caBundleUrl);
-		
-		    certificateFactory = java.security.cert.CertificateFactory.getInstance("X.509");
-		    inputStream = java.io.FileInputStream(caFile);
-		    streamCleanup = onCleanup(@() inputStream.close());
-		    certificates = certificateFactory.generateCertificates(inputStream);
-		    clear streamCleanup
-		
-		    keyStore = java.security.KeyStore.getInstance(java.security.KeyStore.getDefaultType());
-	
-		    % Empty character vectors select KeyStore.load(InputStream, char[]) and
-		    % initialize a new in-memory keystore through MATLAB's Java bridge.
-		    keyStore.load('', '');
-		
-		    certificateIterator = certificates.iterator();
-		    certificateNumber = 0;
-		    while certificateIterator.hasNext()
-		        certificateNumber = certificateNumber + 1;
-		        keyStore.setCertificateEntry(sprintf("ca-%03d", certificateNumber), certificateIterator.next());
-		    end
-		
-		    trustManagerFactory = javax.net.ssl.TrustManagerFactory.getInstance( ...
-		        javax.net.ssl.TrustManagerFactory.getDefaultAlgorithm());
-		    trustManagerFactory.init(keyStore);
-		
-		    sslContext = javax.net.ssl.SSLContext.getInstance("TLS");
-		    sslContext.init([], trustManagerFactory.getTrustManagers(), java.security.SecureRandom());
-		    javax.net.ssl.HttpsURLConnection.setDefaultSSLSocketFactory(sslContext.getSocketFactory());
-		catch exception
-		    error("sdmx:setupEnv:onlineTrustConfigurationFailed", ...
-		        ["Unable to configure Java HTTPS trust in MATLAB Online. " ...
-		         "The original error was: %s"], exception.message);
-		end
+	    localJre    = "/tmp/jre-11";
+	    cacheTar    = fullfile(userpath, "jre-11.tar.gz");
+	    versionFile = fullfile(userpath, "jre-11.version");
+	    apiUrl      = "https://api.adoptium.net/v3/binary/latest/11/ga/linux/x64/jre/hotspot/normal/eclipse";
+	    
+	    % 1. Resolve the latest release filename via HTTP headers (no full download)
+	    [vStatus, latestUrl] = system(sprintf('LD_LIBRARY_PATH="" curl -fsSLI -o /dev/null -w "%%{url_effective}" "%s"', apiUrl));
+	    latestUrl = strtrim(latestUrl);
+	    
+	    cachedUrl = "";
+	    if isfile(versionFile)
+	        cachedUrl = strtrim(string(fileread(versionFile)));
+	    end
+	    
+	    % 2. Decide whether to download a new archive
+	    needDownload = ~isfile(cacheTar);
+	    if vStatus == 0 && ~isempty(latestUrl)
+	        if latestUrl ~= cachedUrl
+	            needDownload = true;
+	        end
+	    elseif needDownload
+	        error("Cannot download JRE 11 from Adoptium");
+	    end
+	    
+	    if needDownload
+	        disp("Downloading updated JRE 11 archive to MATLAB Drive...");
+	        tmpTar = cacheTar + ".part";
+	        [dlStatus, dlOut] = system(sprintf('LD_LIBRARY_PATH="" curl -fsSL -o "%s" "%s"', tmpTar, apiUrl));
+	        if dlStatus ~= 0
+	            if isfile(tmpTar), delete(tmpTar); end
+	            error("JRE 11 download failed (status %d): %s", dlStatus, dlOut);
+	        end
+	        movefile(tmpTar, cacheTar, "f");
+	        if vStatus == 0 && ~isempty(latestUrl)
+	            writelines(latestUrl, versionFile);
+	        end
+	        % Force re-extraction since the archive changed
+	        if isfolder(localJre)
+	            rmdir(localJre, "s");
+	        end
+	    end
+	    
+	    % 3. Extract cached archive directly to fast local /tmp if not already unpacked
+	    if ~isfile(fullfile(localJre, "bin", "java"))
+	        if isfolder(localJre)
+	            rmdir(localJre, "s");
+	        end
+	        mkdir(localJre);
+	        disp("Extracting JRE 11...");
+	        [tarStatus, tarOut] = system(sprintf('tar --exclude="*/legal" -xzf "%s" -C "%s" --strip-components=1', cacheTar, localJre));
+	        if tarStatus ~= 0
+	            rmdir(localJre, "s");
+	            error("JRE 11 extraction failed (status %d): %s", tarStatus, tarOut);
+	        end
+	    end
+	    
+	    % 4. Point MATLAB to the local /tmp copy
+	    setenv("MATLAB_JAVA", localJre);
+	    jenv(localJre)
     end
+
+	if ~any(contains(djp, jarPath))
+	    % JAR not in path, add it
+	    javaaddpath(jarPath);
+	end
 end
